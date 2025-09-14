@@ -1,0 +1,6 @@
+# requirements.txt
+Flask
+google-generativeai
+python-dotenv
+Pillow
+gunicorn

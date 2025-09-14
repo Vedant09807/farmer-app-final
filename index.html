@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Farming Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-image: url('https://images.unsplash.com/photo-1560493676-04071c5f467b?q=80&w=1974&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+        @media (max-width: 768px) {
+            body {
+                background-image: url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?q=80&w=1974&auto=format&fit=crop');
+            }
+        }
+        .floating-label-container { position: relative; }
+        .floating-label { position: absolute; top: 50%; left: 1rem; transform: translateY(-50%); transition: all 0.2s ease-in-out; pointer-events: none; color: #6b7280; background-color: white; padding: 0 4px; }
+        .peer:focus ~ .floating-label, .peer:not(:placeholder-shown) ~ .floating-label, .peer-valid ~ .floating-label { top: 0; font-size: 0.75rem; color: #16a34a; }
+        .form-container-animation { animation: fadeInUp 0.6s ease-in-out; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .modal-hidden { display: none; }
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.5); z-index: 40; opacity: 0; transition: opacity 0.3s ease-in-out; }
+        .modal-overlay-visible { opacity: 1; }
+        .modal { position: fixed; top: 50%; left: 50%; z-index: 50; transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out; opacity: 0; transform: translate(-50%, -40%); }
+        .modal-visible { opacity: 1; transform: translate(-50%, -50%); }
+        .sidebar-link-active { background-color: #16a34a; color: #ffffff; font-weight: 600; }
+        .card-hover-effect { transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out; }
+        .card-hover-effect:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
+        .lucide {
+            width: 1.25rem;
+            height: 1.25rem;
+            margin-right: 0.75rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <div id="login-section">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div id="auth-card" class="w-full max-w-md p-8 space-y-6 bg-white bg-opacity-90 backdrop-blur-sm rounded-2xl shadow-xl form-container-animation relative">
+                <div class="absolute top-4 right-4 z-10">
+                    <div class="relative" id="language-switcher-container-login">
+                        <button id="language-switcher-button-login" class="flex items-center space-x-1 text-sm font-medium text-gray-700 hover:text-green-600">
+                           <i data-lucide="languages" class="w-5 h-5"></i>
+                            <span id="current-lang-login">English</span>
+                            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                        </button>
+                        <div id="language-options-login" class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50 hidden">
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" data-lang="en">English</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" data-lang="hi">हिन्दी (Hindi)</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" data-lang="ml">മലയാളം (Malayalam)</a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Login Form -->
+                <div id="login-form-container">
+                    <div class="flex flex-col items-center space-y-2 pt-6">
+                        <img src="https://i.ibb.co/mF0vhj8x/file-000000006b9061f7913136f8aba9d3ba.png" alt="Farming Assistant Logo" class="h-20 w-20 object-contain">
+                        <span class="text-3xl font-bold text-gray-800" data-translate-key="login_title">Farming Assistant</span>
+                        <h2 class="text-xl text-gray-600" data-translate-key="login_welcome">Welcome back! Please log in.</h2>
+                    </div>
+                    <form class="space-y-6 mt-6" id="loginForm" novalidate>
+                        <div class="floating-label-container">
+                            <input id="phone" name="phone" type="tel" autocomplete="tel" required class="peer w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="&nbsp;">
+                            <label for="phone" class="floating-label" data-translate-key="login_phone">Phone Number</label>
+                            <p id="phone-error" class="text-red-500 text-xs mt-1 hidden">Phone number is required.</p>
+                        </div>
+                        <div class="floating-label-container">
+                            <div class="relative">
+                                <input id="password" name="password" type="password" autocomplete="current-password" required class="peer w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="&nbsp;">
+                                <label for="password" class="floating-label" data-translate-key="login_password">Password</label>
+                                <button type="button" id="togglePassword" class="absolute inset-y-0 right-0 px-3 flex items-center text-gray-500"><i id="eye-open" data-lucide="eye"></i><i id="eye-closed" data-lucide="eye-off" class="hidden"></i></button>
+                            </div>
+                            <p id="password-error" class="text-red-500 text-xs mt-1 hidden">Password is required.</p>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center"><input id="remember-me" name="remember-me" type="checkbox" class="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"><label for="remember-me" class="ml-2 block text-sm text-gray-900" data-translate-key="login_remember">Remember me</label></div>
+                            <div class="text-sm"><a href="#" id="forgotPasswordLink" class="font-medium text-green-600 hover:text-green-500" data-translate-key="login_forgot">Forgot password?</a></div>
+                        </div>
+                        <div>
+                            <button type="submit" id="loginButton" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-gradient-to-r from-green-500 to-green-700 hover:from-green-600 hover:to-green-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                                <span id="login-button-text" data-translate-key="login_button">Log in</span>
+                                <svg id="login-spinner" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                            </button>
+                        </div>
+                    </form>
+                    <p class="text-sm text-center text-gray-600 mt-4">
+                        <span data-translate-key="no_account">Don't have an account?</span>
+                        <a href="#" id="show-signup-link" class="font-medium text-green-600 hover:text-green-500" data-translate-key="signup_link">Sign up</a>
+                    </p>
+                </div>
+
+                <!-- Signup Form -->
+                <div id="signup-form-container" class="hidden">
+                     <div class="flex flex-col items-center space-y-2 pt-6">
+                        <img src="https://i.ibb.co/mF0vhj8x/file-000000006b9061f7913136f8aba9d3ba.png" alt="Farming Assistant Logo" class="h-20 w-20 object-contain">
+                        <span class="text-3xl font-bold text-gray-800" data-translate-key="login_title">Farming Assistant</span>
+                        <h2 class="text-xl text-gray-600" data-translate-key="signup_title">Create your account.</h2>
+                    </div>
+                    <form class="space-y-4 mt-6" id="signupForm" novalidate>
+                        <div class="floating-label-container">
+                            <input id="signup-name" type="text" required class="peer w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="&nbsp;">
+                            <label for="signup-name" class="floating-label" data-translate-key="signup_name">Full Name</label>
+                        </div>
+                        <div class="floating-label-container">
+                            <input id="signup-phone" type="tel" required class="peer w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="&nbsp;">
+                            <label for="signup-phone" class="floating-label" data-translate-key="login_phone">Phone Number</label>
+                        </div>
+                        <div class="floating-label-container">
+                            <select id="signup-district" required class="peer w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white">
+                                <option value="" disabled selected>Select Your District</option>
+                                <option value="Thiruvananthapuram">Thiruvananthapuram</option>
+                                <option value="Kollam">Kollam</option>
+                                <option value="Pathanamthitta">Pathanamthitta</option>
+                                <option value="Alappuzha">Alappuzha</option>
+                                <option value="Kottayam">Kottayam</option>
+                                <option value="Idukki">Idukki</option>
+                                <option value="Ernakulam">Ernakulam</option>
+                                <option value="Thrissur">Thrissur</option>
+                                <option value="Palakkad">Palakkad</option>
+                                <option value="Malappuram">Malappuram</option>
+                                <option value="Kozhikode">Kozhikode</option>
+                                <option value="Wayanad">Wayanad</option>
+                                <option value="Kannur">Kannur</option>
+                                <option value="Kasaragod">Kasaragod</option>
+                            </select>
+                        </div>
+                        <div class="floating-label-container">
+                            <select id="signup-crop" required class="peer w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white">
+                                <option value="" disabled selected>Select Primary Crop</option>
+                                <option value="Rubber">Rubber</option>
+                                <option value="Coconut">Coconut</option>
+                                <option value="Cardamom">Cardamom</option>
+                                <option value="Black Pepper">Black Pepper</option>
+                                <option value="Banana">Banana</option>
+                                <option value="Rice">Rice</option>
+                                <option value="Cashew">Cashew</option>
+                                <option value="Tea">Tea</option>
+                                <option value="Coffee">Coffee</option>
+                            </select>
+                        </div>
+                        <div class="floating-label-container">
+                            <input id="signup-password" type="password" required class="peer w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="&nbsp;">
+                            <label for="signup-password" class="floating-label" data-translate-key="login_password">Password</label>
+                        </div>
+                         <div class="floating-label-container">
+                            <input id="confirm-password" type="password" required class="peer w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="&nbsp;">
+                            <label for="confirm-password" class="floating-label" data-translate-key="signup_confirm_password">Confirm Password</label>
+                        </div>
+                        <div>
+                           <button type="submit" id="signupButton" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-gradient-to-r from-green-500 to-green-700 hover:from-green-600 hover:to-green-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                                <span id="signup-button-text" data-translate-key="signup_button">Sign up</span>
+                                <svg id="signup-spinner" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                            </button>
+                        </div>
+                    </form>
+                     <p class="text-sm text-center text-gray-600 mt-4">
+                        <span data-translate-key="has_account">Already have an account?</span>
+                        <a href="#" id="show-login-link" class="font-medium text-green-600 hover:text-green-500" data-translate-key="login_link">Log in</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="modal-overlay" class="modal-overlay modal-hidden"></div>
+    <div id="forgotPasswordModal" class="modal modal-hidden w-full max-w-md p-8 space-y-4 bg-white rounded-2xl shadow-xl">
+        <div class="flex justify-between items-center"><h2 class="text-2xl font-bold text-gray-800" data-translate-key="reset_title">Reset Password</h2><button id="closeModal" class="text-gray-500 hover:text-gray-800">&times;</button></div>
+        <p class="text-gray-600" data-translate-key="reset_prompt">Enter your phone number to reset.</p>
+        <div class="floating-label-container">
+            <input type="tel" id="reset-phone" class="peer w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="&nbsp;">
+            <label for="reset-phone" class="floating-label !left-4" data-translate-key="login_phone">Phone Number</label>
+        </div>
+        <button id="sendResetLink" class="w-full flex justify-center py-3 px-4 border rounded-lg text-sm font-medium text-white bg-green-600 hover:bg-green-700" data-translate-key="reset_button">Send Reset Link</button>
+    </div>
+
+    <div id="dashboard-section" class="hidden h-screen">
+        <div class="flex h-full">
+            <aside id="sidebar" class="w-64 flex-shrink-0 p-4 space-y-4 fixed inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 transition-transform duration-200 ease-in-out z-30 bg-black/20 backdrop-blur-xl border-r border-white/20">
+                <a href="#" class="flex items-center space-x-3 px-2">
+                    <img src="https://i.ibb.co/mF0vhj8x/file-000000006b9061f7913136f8aba9d3ba.png" alt="Farming Assistant Logo" class="h-10 w-auto">
+                    <span class="text-2xl font-bold text-white" data-translate-key="dash_title">Farming Assistant</span>
+                </a>
+                <div class="px-2">
+                    <div class="flex items-center space-x-3">
+                        <img class="h-10 w-10 rounded-full" src="https://placehold.co/100x100/A0A0A0/FFFFFF?text=FU" alt="User Avatar">
+                        <div><p id="userNameDisplay" class="font-semibold text-white">Farmer</p><p id="userPhoneDisplay" class="text-sm text-gray-300"></p></div>
+                    </div>
+                </div>
+                <nav class="mt-6 space-y-1">
+                    <a href="#" id="nav-home" class="nav-link group flex items-center px-4 py-3 text-sm rounded-md sidebar-link-active"><i data-lucide="home"></i><span data-translate-key="nav_home">Home</span></a>
+                    <a href="#" id="nav-market" class="nav-link group flex items-center px-4 py-3 text-sm rounded-md text-gray-200 hover:bg-white/20 hover:text-white transition"><i data-lucide="bar-chart-2"></i><span data-translate-key="nav_market">Market Prices</span></a>
+                    <a href="#" id="nav-doctor" class="nav-link group flex items-center px-4 py-3 text-sm rounded-md text-gray-200 hover:bg-white/20 hover:text-white transition"><i data-lucide="stethoscope"></i><span data-translate-key="nav_doctor">Crop Doctor</span></a>
+                    <a href="#" id="nav-schemes" class="nav-link group flex items-center px-4 py-3 text-sm rounded-md text-gray-200 hover:bg-white/20 hover:text-white transition"><i data-lucide="scroll-text"></i><span data-translate-key="nav_schemes">Govt. Schemes</span></a>
+                    <a href="#" id="nav-crops" class="nav-link group flex items-center px-4 py-3 text-sm rounded-md text-gray-200 hover:bg-white/20 hover:text-white transition"><i data-lucide="leaf"></i><span data-translate-key="nav_crops">Crops</span></a>
+                    <a href="#" id="nav-soil" class="nav-link group flex items-center px-4 py-3 text-sm rounded-md text-gray-200 hover:bg-white/20 hover:text-white transition"><i data-lucide="test-tube-2"></i><span data-translate-key="nav_soil">Soil & Fertilizers</span></a>
+                    <a href="#" id="nav-irrigation" class="nav-link group flex items-center px-4 py-3 text-sm rounded-md text-gray-200 hover:bg-white/20 hover:text-white transition"><i data-lucide="droplets"></i><span data-translate-key="nav_irrigation">Irrigation</span></a>
+                </nav>
+            </aside>
+            <div class="flex-1 flex flex-col overflow-hidden">
+                <header class="flex-shrink-0 flex justify-between items-center p-4 bg-black/10 backdrop-blur-lg">
+                    <div class="flex items-center">
+                        <button id="menu-button" class="md:hidden text-white focus:outline-none mr-4"><i data-lucide="menu"></i></button>
+                        <h1 id="page-title" class="text-2xl font-bold text-white">Dashboard</h1>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                         <div class="relative" id="language-switcher-container">
+                            <button id="language-switcher-button" class="flex items-center space-x-1 text-sm font-medium text-white hover:text-green-200">
+                                <i data-lucide="languages" class="w-5 h-5"></i>
+                                <span id="current-lang">English</span>
+                                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                            </button>
+                            <div id="language-options" class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50 hidden">
+                                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" data-lang="en">English</a>
+                                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" data-lang="hi">हिन्दी (Hindi)</a>
+                                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" data-lang="ml">മലയാളം (Malayalam)</a>
+                            </div>
+                        </div>
+                        <button id="logout-button" class="flex items-center text-sm font-medium text-white hover:text-green-200" data-translate-key="logout_button"><i data-lucide="log-out" class="mr-1 w-4 h-4"></i>Logout</button>
+                    </div>
+                </header>
+                
+                <main class="flex-1 overflow-x-hidden overflow-y-auto p-6">
+                    <div id="page-home" class="page-content">
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                            <div class="lg:col-span-2 space-y-6">
+                                <div id="ai-advisor-card" class="bg-white/80 backdrop-blur-md p-6 rounded-2xl shadow-lg">
+                                    <div class="flex items-center mb-4">
+                                        <i data-lucide="sparkles" class="text-yellow-500 mr-3 h-8 w-8"></i>
+                                        <div>
+                                            <h2 class="text-2xl font-bold text-gray-900" data-translate-key="advisor_title">Today's Focus</h2>
+                                            <p id="advisor-location" class="text-sm text-gray-700"></p>
+                                        </div>
+                                    </div>
+                                    <div id="advisor-content" class="text-gray-800 space-y-2">
+                                        <p>Loading your personalized advice...</p>
+                                    </div>
+                                </div>
+                                <div class="bg-black/20 backdrop-blur-lg rounded-2xl shadow-lg overflow-hidden">
+                                     <div class="p-4"><h2 class="text-xl font-bold text-white" data-translate-key="weather_map_title">Live Weather Map of Kerala</h2></div>
+                                     <iframe width="100%" height="450" src="https://embed.windy.com/embed2.html?lat=10.518&lon=76.536&zoom=7&level=surface&overlay=rain&product=ecmwf&menu=&message=&marker=&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0C&radarRange=-1" frameborder="0"></iframe>
+                                </div>
+                            </div>
+                            <div class="lg:col-span-1 flex flex-col space-y-6">
+                                <div class="bg-white/60 backdrop-blur-md p-6 rounded-2xl shadow-lg">
+                                    <h1 class="text-2xl font-bold text-gray-900" data-translate-key="ask_title">Ask anything...</h1>
+                                    <p class="mt-1 text-sm text-gray-800" data-translate-key="ask_prompt">Type a question to get answers instantly.</p>
+                                    <div class="mt-4 relative">
+                                        <input type="text" placeholder="e.g., 'Best fertilizer for rice'" class="w-full pl-4 pr-10 py-2 bg-white/50 border border-gray-300 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-green-500">
+                                    </div>
+                                    <div class="mt-3 flex items-center flex-wrap gap-2">
+                                        <button class="bg-green-600 hover:bg-green-700 text-white text-sm font-bold py-2 px-4 rounded-lg flex items-center transition shadow">Search</button>
+                                        <button class="border border-gray-400 bg-white/50 hover:bg-white/80 text-gray-800 text-sm font-bold py-2 px-4 rounded-lg flex items-center transition">Voice</button>
+                                        <button class="border border-gray-400 bg-white/50 hover:bg-white/80 text-gray-800 text-sm font-bold py-2 px-4 rounded-lg flex items-center transition">Upload</button>
+                                    </div>
+                                </div>
+                                <div class="bg-white/60 backdrop-blur-md p-5 rounded-2xl shadow-lg">
+                                    <h3 class="font-semibold text-gray-900 mb-3" data-translate-key="today_weather_title">Today's Weather</h3>
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center space-x-4">
+                                            <i data-lucide="cloud-sun" class="h-12 w-12 text-yellow-400"></i>
+                                            <div><p class="text-2xl font-bold text-gray-800">29°C</p><p class="text-sm text-gray-700" data-translate-key="weather_condition">Partly Cloudy</p></div>
+                                        </div>
+                                        <div class="text-right text-sm text-gray-800"><p><span data-translate-key="humidity">Humidity</span>: 75%</p><p><span data-translate-key="wind">Wind</span>: 12 km/h</p></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- MARKET PRICES PAGE -->
+                    <div id="page-market" class="page-content hidden">
+                        <div class="flex flex-col md:flex-row gap-6 h-full">
+                            <!-- Districts Sidebar -->
+                            <div class="w-full md:w-1/4 bg-white/60 backdrop-blur-md p-4 rounded-2xl shadow-lg">
+                                <h3 class="text-lg font-bold text-gray-900 mb-4" data-translate-key="select_district">Select District</h3>
+                                <div id="districts-list" class="space-y-1">
+                                    <!-- District links will be populated here -->
+                                </div>
+                            </div>
+                            <!-- Commodities View -->
+                            <div class="w-full md:w-3/4">
+                                <h2 id="market-page-title" class="text-2xl font-bold text-white mb-4">Select a district to view prices</h2>
+                                <div id="commodities-grid" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                                    <!-- Commodity cards will be populated here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <!-- AI CROP DOCTOR PAGE -->
+                    <div id="page-doctor" class="page-content hidden">
+                        <div class="bg-white/60 backdrop-blur-md p-8 rounded-2xl shadow-lg max-w-2xl mx-auto">
+                            <h2 class="text-2xl font-bold text-gray-900 mb-4" data-translate-key="doctor_title">AI Crop Doctor</h2>
+                            <p class="text-gray-700 mb-6" data-translate-key="doctor_prompt">Upload a photo of the affected plant to get a diagnosis and treatment suggestion.</p>
+                            
+                            <div class="space-y-4">
+                                <input type="file" id="crop-image-upload" accept="image/*" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 cursor-pointer"/>
+                                <img id="image-preview" class="mt-4 rounded-lg shadow-md max-h-60 hidden mx-auto" src="#" alt="Image Preview" />
+                                <textarea id="crop-description" rows="3" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" placeholder="Optional: Add a short description of the problem..."></textarea>
+                                <button id="diagnose-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center transition shadow-md">
+                                    <i data-lucide="scan-line" class="mr-2"></i>
+                                    <span data-translate-key="diagnose_button">Diagnose Crop</span>
+                                </button>
+                                <div id="diagnosis-result" class="mt-6 p-4 bg-gray-50/80 rounded-lg hidden prose max-w-none">
+                                    <!-- AI Response will be loaded here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                     <!-- GOVERNMENT SCHEMES PAGE -->
+                    <div id="page-schemes" class="page-content hidden">
+                        <div class="bg-white/60 backdrop-blur-md p-8 rounded-2xl shadow-lg max-w-3xl mx-auto">
+                            <h2 class="text-2xl font-bold text-gray-900 mb-4" data-translate-key="schemes_title">Government Scheme Finder</h2>
+                            <p class="text-gray-700 mb-6" data-translate-key="schemes_prompt">Find relevant government schemes for you. Just ask a question.</p>
+                            
+                            <div class="space-y-4">
+                                <div class="relative">
+                                    <input type="text" id="scheme-query" class="w-full p-3 pl-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" placeholder="e.g., 'Subsidies for rubber farmers'">
+                                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                                </div>
+                                <button id="find-schemes-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center transition shadow-md">
+                                    <span data-translate-key="search_schemes_button">Find Schemes</span>
+                                </button>
+                                <div id="schemes-result" class="mt-6 p-4 bg-gray-50/80 rounded-lg hidden prose max-w-none">
+                                    <!-- AI Response will be loaded here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="page-crops" class="page-content hidden">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                           <div class="bg-white/60 backdrop-blur-md rounded-2xl shadow-lg p-4 flex flex-col card-hover-effect">
+                                <h3 class="font-bold text-lg text-gray-900 mb-2">Coconut (Thenga)</h3>
+                                <div class="space-y-2 text-sm text-gray-800">
+                                    <p><strong>Soil:</strong> Thrives in well-drained sandy loams and laterite soils.</p>
+                                    <p><strong>Pest Management:</strong> Control Rhinoceros beetle by filling leaf axils with sand and neem cake.</p>
+                                    <p><strong>Varieties:</strong> West Coast Tall (for copra), Chowghat Orange Dwarf (for tender coconuts).</p>
+                                </div>
+                            </div>
+                            <div class="bg-white/60 backdrop-blur-md rounded-2xl shadow-lg p-4 flex flex-col card-hover-effect">
+                                <h3 class="font-bold text-lg text-gray-900 mb-2">Rubber</h3>
+                                <div class="space-y-2 text-sm text-gray-800">
+                                    <p><strong>Soil:</strong> Requires deep, well-drained, acidic laterite soils. Avoid waterlogging.</p>
+                                    <p><strong>Disease Management:</strong> Prophylactic spraying for Abnormal Leaf Fall during monsoon.</p>
+                                    <p><strong>Varieties:</strong> RRII 105 is a popular high-yielding variety.</p>
+                                </div>
+                            </div>
+                            <div class="bg-white/60 backdrop-blur-md rounded-2xl shadow-lg p-4 flex flex-col card-hover-effect">
+                                <h3 class="font-bold text-lg text-gray-900 mb-2">Rice (Nellu)</h3>
+                                <div class="space-y-2 text-sm text-gray-800">
+                                    <p><strong>Soil:</strong> Heavy clayey loam with high water retention is ideal.</p>
+                                    <p><strong>Pest Management:</strong> Use resistant varieties for Blast disease and manage water levels carefully.</p>
+                                    <p><strong>Varieties:</strong> Matta (local favorite), Pokkali (saline-tolerant).</p>
+                                </div>
+                            </div>
+                            <div class="bg-white/60 backdrop-blur-md rounded-2xl shadow-lg p-4 flex flex-col card-hover-effect">
+                                <h3 class="font-bold text-lg text-gray-900 mb-2">Black Pepper (Kurumulaku)</h3>
+                                <div class="space-y-2 text-sm text-gray-800">
+                                    <p><strong>Soil:</strong> Requires well-drained soil rich in organic matter in humid climates.</p>
+                                    <p><strong>Disease Management:</strong> Ensure good drainage and apply Trichoderma to prevent Quick Wilt (Foot Rot).</p>
+                                    <p><strong>Varieties:</strong> Panniyur-1 (high-yield hybrid), Karimunda (traditional).</p>
+                                </div>
+                            </div>
+                            <div class="bg-white/60 backdrop-blur-md rounded-2xl shadow-lg p-4 flex flex-col card-hover-effect">
+                                <h3 class="font-bold text-lg text-gray-900 mb-2">Banana (Vazha)</h3>
+                                <div class="space-y-2 text-sm text-gray-800"><p><strong>Soil:</strong> Rich, fertile, well-drained loamy soil. Heavy feeder of nutrients.</p><p><strong>Disease Management:</strong> Use disease-free suckers to avoid Bunchy Top Virus.</p><p><strong>Varieties:</strong> Nendran (commercial), Robusta, Palayankodan.</p></div>
+                            </div>
+                            <div class="bg-white/60 backdrop-blur-md rounded-2xl shadow-lg p-4 flex flex-col card-hover-effect">
+                                <h3 class="font-bold text-lg text-gray-900 mb-2">Ginger (Inji)</h3>
+                                <div class="space-y-2 text-sm text-gray-800"><p><strong>Soil:</strong> Well-drained sandy or clay loam rich in organic matter.</p><p><strong>Disease Management:</strong> Treat seed rhizomes with fungicide to prevent Soft Rot.</p><p><strong>Varieties:</strong> Wayanad Local, Rio-de-Janeiro.</p></div>
+                            </div>
+                             <div class="bg-white/60 backdrop-blur-md rounded-2xl shadow-lg p-4 flex flex-col card-hover-effect">
+                                <h3 class="font-bold text-lg text-gray-900 mb-2">Cardamom (Elam)</h3>
+                                <div class="space-y-2 text-sm text-gray-800"><p><strong>Soil:</strong> Thrives in humus-rich forest loam soil with an acidic pH and shade.</p><p><strong>Disease Management:</strong> Regulate shade and use sprays to prevent 'Azhukal' (capsule rot).</p><p><strong>Varieties:</strong> Malabar, Mysore, Vazhukka.</p></div>
+                            </div>
+                            <div class="bg-white/60 backdrop-blur-md rounded-2xl shadow-lg p-4 flex flex-col card-hover-effect">
+                                <h3 class="font-bold text-lg text-gray-900 mb-2">Cashew (Kashumavu)</h3>
+                                <div class="space-y-2 text-sm text-gray-800"><p><strong>Soil:</strong> Hardy crop that grows well in sandy and laterite soils.</p><p><strong>Pest Management:</strong> Spraying insecticides is necessary to control the Tea Mosquito Bug.</p><p><strong>Varieties:</strong> Madakkathara-1 is a popular high-yielding variety.</p></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="page-soil" class="page-content hidden">
+                         <div class="bg-white/60 backdrop-blur-md p-8 rounded-2xl shadow-lg mb-8">
+                            <h2 class="text-2xl font-bold text-gray-900 mb-6">Major Soil Types in Kerala</h2>
+                            <div class="space-y-8">
+                                <div>
+                                    <h3 class="text-xl font-semibold text-gray-800 border-b-2 border-gray-900/20 pb-2">1. Laterite Soil</h3>
+                                    <div class="mt-3 space-y-2 text-sm text-gray-800">
+                                        <p><strong>Location:</strong> The most widespread soil, covering over 65% of Kerala, especially in the midland regions.</p>
+                                        <p><strong>Characteristics:</strong> Reddish-brown, rich in iron, acidic, porous, and well-drained but poor in key nutrients.</p>
+                                        <p><strong>Suitable Crops:</strong> **Rubber, Cashew, Tapioca, Coconut, Black Pepper, Jackfruit**.</p>
+                                        <p><strong>Management:</strong> Requires regular organic manure and lime (kummāyam) to manage acidity.</p>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h3 class="text-xl font-semibold text-gray-800 border-b-2 border-gray-900/20 pb-2">2. Coastal Alluvium</h3>
+                                      <div class="mt-3 space-y-2 text-sm text-gray-800">
+                                        <p><strong>Location:</strong> Found along the narrow coastal belt of Kerala (Alappuzha, Kollam, etc.).</p>
+                                        <p><strong>Characteristics:</strong> Sandy texture, low water and nutrient retention. Can be saline.</p>
+                                        <p><strong>Suitable Crops:</strong> Ideal for **Coconut** and vegetables like watermelon and cucumber.</p>
+                                        <p><strong>Management:</strong> Add large amounts of organic matter like coir pith (chakirichoru) to improve water retention.</p>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h3 class="text-xl font-semibold text-gray-800 border-b-2 border-gray-900/20 pb-2">3. Forest Loam Soil</h3>
+                                      <div class="mt-3 space-y-2 text-sm text-gray-800">
+                                        <p><strong>Location:</strong> Found in the hilly regions of the Western Ghats (Wayanad, Idukki).</p>
+                                        <p><strong>Characteristics:</strong> Very fertile, dark, and rich in organic matter. Excellent water retention.</p>
+                                        <p><strong>Suitable Crops:</strong> Perfect for **Cardamom, Tea, Coffee, and Black Pepper**.</p>
+                                        <p><strong>Management:</strong> The main challenge is to prevent soil erosion through contour planting and terracing.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white/60 backdrop-blur-md p-8 rounded-2xl shadow-lg">
+                            <h2 class="text-2xl font-bold text-gray-900 mb-4">Choosing the Right Fertilizers</h2>
+                            <div class="space-y-4 text-sm text-gray-800">
+                                <div>
+                                    <h3 class="font-bold text-lg">Organic Fertilizers (Jaivavalam)</h3>
+                                    <p>Highly encouraged in Kerala to improve soil health. Examples include:</p>
+                                    <ul class="list-disc list-inside mt-2 pl-4">
+                                        <li><strong>Compost & Farmyard Manure (Chanakam)</strong></li>
+                                        <li><strong>Coir Pith (Chakirichoru):</strong> Improves water holding capacity.</li>
+                                        <li><strong>Green Leaf Manuring (Pachila Valam):</strong> Adds nitrogen to the soil.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="page-irrigation" class="page-content hidden">
+                        <div class="bg-white/60 backdrop-blur-md p-8 rounded-2xl shadow-lg mb-8">
+                            <h2 class="text-2xl font-bold text-gray-900 mb-4 border-b-2 border-gray-900/20 pb-2">Modern High-Efficiency Systems</h2>
+                            <div class="space-y-6">
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-800">1. Drip Irrigation (Thullinanaykkal)</h3>
+                                    <div class="mt-2 space-y-2 text-sm text-gray-800">
+                                        <p><strong>How it Works:</strong> Delivers water drop by drop directly to the plant's root zone, maximizing efficiency.</p>
+                                        <p><strong>Advantages in Kerala:</strong> Perfect for slopes, saves 40-70% water, reduces weeds, and allows for **Fertigation** (applying fertilizers with water).</p>
+                                        <p><strong>Suitable Crops:</strong> **Coconut, Banana, Areca nut, Pepper, Nutmeg,** and vegetables.</p>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-800">2. Sprinkler Irrigation</h3>
+                                    <div class="mt-2 space-y-2 text-sm text-gray-800">
+                                        <p><strong>How it Works:</strong> Sprays water over crops like artificial rain. Micro-sprinklers are particularly popular for their fine mist.</p>
+                                        <p><strong>Advantages in Kerala:</strong> Excellent for sandy coastal soils and for creating a humid microclimate for **Cardamom, Coffee, and Tea** nurseries.</p>
+                                        <p><strong>Suitable Crops:</strong> Spices, vegetables, and nurseries.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                         <div class="bg-white/60 backdrop-blur-md p-8 rounded-2xl shadow-lg">
+                            <h2 class="text-2xl font-bold text-gray-900 mb-4 border-b-2 border-gray-900/20 pb-2">Water Management & Conservation</h2>
+                              <div class="space-y-6">
+                                 <div>
+                                    <h3 class="text-lg font-semibold text-gray-800">Rainwater Harvesting (Mazhavella Sambharanam)</h3>
+                                     <div class="mt-2 text-sm text-gray-800">
+                                         <p>This is the most critical strategy for Kerala. It involves collecting monsoon rainwater in farm ponds (**kulam**) to recharge groundwater and provide a direct source for irrigation during dry periods.</p>
+                                     </div>
+                                 </div>
+                                 <div>
+                                     <h3 class="text-lg font-semibold text-gray-800">Mulching (Puthayidal)</h3>
+                                     <div class="mt-2 text-sm text-gray-800">
+                                         <p>A vital practice to conserve soil moisture. Covering the soil with organic materials like coconut husks or dried leaves reduces evaporation and suppresses weeds, making every drop of water more effective.</p>
+                                     </div>
+                                 </div>
+                             </div>
+                         </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- TRANSLATION DATA ---
+            const translations = {
+                login_title: { en: 'Farming Assistant', hi: 'फार्मिंग असिस्टेंट', ml: 'ഫാർമിംഗ് അസിസ്റ്റന്റ്' },
+                login_welcome: { en: 'Welcome back! Please log in.', hi: 'वापस स्वागत है! कृपया लॉग इन करें।', ml: 'വീണ്ടും സ്വാഗതം! ദയവായി ലോഗിൻ ചെയ്യുക.' },
+                login_phone: { en: 'Phone Number', hi: 'फ़ोन नंबर', ml: 'ഫോൺ നമ്പർ' },
+                login_password: { en: 'Password', hi: 'पासवर्ड', ml: 'പാസ്വേഡ്' },
+                login_remember: { en: 'Remember me', hi: 'मुझे याद रखना', ml: 'എന്നെ ഓർക്കുക' },
+                login_forgot: { en: 'Forgot password?', hi: 'पासवर्ड भूल गए?', ml: 'പാസ്വേഡ് മറന്നോ?' },
+                login_button: { en: 'Log in', hi: 'लॉग इन करें', ml: 'ലോഗിൻ ചെയ്യുക' },
+                reset_title: { en: 'Reset Password', hi: 'पासवर्ड रीसेट', ml: 'പാസ്വേഡ് പുനഃസജ്ജമാക്കുക' },
+                reset_prompt: { en: 'Enter your phone number to reset.', hi: 'रीसेट करने के लिए अपना फ़ोन नंबर दर्ज करें।', ml: 'പുനഃസജ്ജമാക്കാൻ നിങ്ങളുടെ ഫോൺ നമ്പർ നൽകുക.' },
+                reset_button: { en: 'Send Reset Link', hi: 'रीसेट लिंक भेजें', ml: 'പുനഃസജ്ജീകരണ ലിങ്ക് അയയ്ക്കുക' },
+                dash_title: { en: 'Farming Assistant', hi: 'फार्मिंग असिस्टेंट', ml: 'ഫാർമിംഗ് അസിസ്റ്റന്റ്' },
+                nav_home: { en: 'Home', hi: 'होम', ml: 'ഹോം' },
+                nav_market: { en: 'Market Prices', hi: 'बाजार मूल्य', ml: 'വിപണി വില' },
+                nav_crops: { en: 'Crops', hi: 'फसलें', ml: 'വിളകൾ' },
+                nav_soil: { en: 'Soil & Fertilizers', hi: 'मिट्टी और उर्वरक', ml: 'മണ്ണും വളങ്ങളും' },
+                nav_irrigation: { en: 'Irrigation', hi: 'सिंचाई', ml: 'ജലസേചനം' },
+                logout_button: { en: 'Logout', hi: 'लॉग आउट', ml: 'ലോഗൗട്ട്' },
+                weather_map_title: { en: 'Live Weather Map of Kerala', hi: 'केरल का लाइव मौसम मानचित्र', ml: 'കേരളത്തിന്റെ തത്സമയ കാലാവസ്ഥാ ഭൂപടം' },
+                today_weather_title: { en: "Today's Weather", hi: 'आज का मौसम', ml: 'ഇന്നത്തെ കാലാവസ്ഥ' },
+                weather_condition: { en: 'Partly Cloudy', hi: 'आंशिक रूप से बादल छाए रहेंगे', ml: 'ഭാഗികമായി മേഘാവൃതം' },
+                humidity: { en: 'Humidity', hi: 'नमी', ml: 'ഈർപ്പം' },
+                wind: { en: 'Wind', hi: 'हवा', ml: 'കാറ്റ്' },
+                ask_title: { en: 'Ask anything...', hi: 'कुछ भी पूछें...', ml: 'എന്തും ചോയിക്കൂ...' },
+                ask_prompt: { en: 'Type a question to get answers instantly.', hi: 'तुरंत उत्तर पाने के लिए एक प्रश्न टाइप करें।', ml: 'ഉടനടി ഉത്തരം ലഭിക്കാൻ ഒരു ചോദ്യം ടൈപ്പ് ചെയ്യുക.' },
+                signup_title: { en: 'Create your account.', hi: 'अपना खाता बनाएं।', ml: 'നിങ്ങളുടെ അക്കൗണ്ട് ഉണ്ടാക്കുക.' },
+                signup_name: { en: 'Full Name', hi: 'पूरा नाम', ml: 'മുഴുവൻ പേര്' },
+                signup_confirm_password: { en: 'Confirm Password', hi: 'पासवर्ड की पुष्टि कीजिये', ml: 'പാസ്‌വേഡ് സ്ഥിരീകരിക്കുക' },
+                signup_button: { en: 'Sign up', hi: 'साइन अप करें', ml: 'സൈൻ അപ്പ് ചെയ്യുക' },
+                no_account: { en: "Don't have an account?", hi: 'खाता नहीं है?', ml: 'അക്കൗണ്ട് ഇല്ലേ?' },
+                signup_link: { en: 'Sign up', hi: 'साइन अप करें', ml: 'സൈൻ അപ്പ് ചെയ്യുക' },
+                has_account: { en: 'Already have an account?', hi: 'पहले से ही एक खाता श्रेष्ठ है?', ml: 'നിങ്ങൾക്ക് ഇതിനകം അക്കൗണ്ട് ഉണ്ടോ?' },
+                login_link: { en: 'Log in', hi: 'लॉग इन करें', ml: 'ലോഗിൻ ചെയ്യുക' },
+                nav_doctor: { en: 'Crop Doctor', hi: 'फसल डॉक्टर', ml: 'വിള ഡോക്ടർ' },
+                doctor_title: { en: 'AI Crop Doctor', hi: 'एआई फसल डॉक्टर', ml: 'AI വിള ഡോക്ടർ' },
+                doctor_prompt: { en: 'Upload a photo of the affected plant to get a diagnosis and treatment suggestion.', hi: 'निदान और उपचार सुझाव प्राप्त करने के लिए प्रभावित पौधे की एक तस्वीर अपलोड करें।', ml: 'രോഗനിർണയത്തിനും ചികിത്സാ നിർദ്ദേശങ്ങൾക്കുമായി ബാധിച്ച ചെടിയുടെ ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യുക.' },
+                diagnose_button: { en: 'Diagnose Crop', hi: 'फसल का निदान करें', ml: 'വിളയുടെ രോഗനിർണയം നടത്തുക' },
+                advisor_title: { en: "Today's Focus", hi: 'आज का फोकस', ml: 'ഇന്നത്തെ ശ്രദ്ധ' },
+                nav_schemes: { en: 'Govt. Schemes', hi: 'सरकारी योजनाएं', ml: 'സർക്കാർ പദ്ധതികൾ' },
+                schemes_title: { en: 'Government Scheme Finder', hi: 'सरकारी योजना खोजक', ml: 'സർക്കാർ പദ്ധതി കണ്ടെത്തൽ' },
+                schemes_prompt: { en: 'Find relevant government schemes for you. Just ask a question.', hi: 'अपने लिए प्रासंगिक सरकारी योजनाएं खोजें। बस एक प्रश्न पूछें।', ml: 'നിങ്ങൾക്ക് പ്രസക്തമായ സർക്കാർ പദ്ധതികൾ കണ്ടെത്തുക. ഒരു ചോദ്യം ചോദിച്ചാൽ മതി.' },
+                search_schemes_button: { en: 'Find Schemes', hi: 'योजनाएं खोजें', ml: 'പദ്ധതികൾ കണ്ടെത്തുക' },
+                select_district: { en: 'Select District', hi: 'जिला चुनें', ml: 'ജില്ല തിരഞ്ഞെടുക്കുക' },
+            };
+
+            const staticTips = [
+                "Check your crops for signs of pests after recent rains. High humidity can increase activity.",
+                "Ensure good drainage in your fields to prevent root rot during the monsoon season.",
+                "Consider mulching around your plants to conserve soil moisture and suppress weeds.",
+                "Rotate your crops to maintain soil health and reduce the buildup of pests and diseases.",
+                "Market prices for spices are often volatile. Check the market page frequently to sell at the best time."
+            ];
+
+            // --- ALL ELEMENT SELECTORS ---
+            const loginSection = document.getElementById('login-section');
+            const dashboardSection = document.getElementById('dashboard-section');
+            const loginForm = document.getElementById('loginForm');
+            const phoneInput = document.getElementById('phone');
+            const passwordInput = document.getElementById('password');
+            const rememberMeCheckbox = document.getElementById('remember-me');
+            const togglePassword = document.getElementById('togglePassword');
+            const eyeOpen = document.getElementById('eye-open');
+            const eyeClosed = document.getElementById('eye-closed');
+            const phoneError = document.getElementById('phone-error');
+            const passwordError = document.getElementById('password-error');
+            const loginButton = document.getElementById('loginButton');
+            const loginButtonText = document.getElementById('login-button-text');
+            const loginSpinner = document.getElementById('login-spinner');
+            const forgotPasswordLink = document.getElementById('forgotPasswordLink');
+            const modal = document.getElementById('forgotPasswordModal');
+            const overlay = document.getElementById('modal-overlay');
+            const closeModalButton = document.getElementById('closeModal');
+            const menuButton = document.getElementById('menu-button');
+            const sidebar = document.getElementById('sidebar');
+            const userPhoneDisplay = document.getElementById('userPhoneDisplay');
+            const userNameDisplay = document.getElementById('userNameDisplay');
+            const logoutButton = document.getElementById('logout-button');
+            const languageSwitcherButton = document.getElementById('language-switcher-button');
+            const languageOptions = document.getElementById('language-options');
+            const currentLangSpan = document.getElementById('current-lang');
+            const languageSwitcherButtonLogin = document.getElementById('language-switcher-button-login');
+            const languageOptionsLogin = document.getElementById('language-options-login');
+            const currentLangSpanLogin = document.getElementById('current-lang-login');
+            const loginFormContainer = document.getElementById('login-form-container');
+            const signupFormContainer = document.getElementById('signup-form-container');
+            const showSignupLink = document.getElementById('show-signup-link');
+            const showLoginLink = document.getElementById('show-login-link');
+            const signupForm = document.getElementById('signupForm');
+            const signupButton = document.getElementById('signupButton');
+            const signupButtonText = document.getElementById('signup-button-text');
+            const signupSpinner = document.getElementById('signup-spinner');
+
+            lucide.createIcons();
+
+            // --- LANGUAGE SWITCHER LOGIC ---
+            const setLanguage = (lang) => {
+                document.querySelectorAll('[data-translate-key]').forEach(element => {
+                    const key = element.getAttribute('data-translate-key');
+                    if (translations[key] && translations[key][lang]) {
+                        element.textContent = translations[key][lang];
+                    }
+                });
+                const langName = { en: 'English', hi: 'हिन्दी', ml: 'മലയാളം' };
+                if (currentLangSpan) currentLangSpan.textContent = langName[lang];
+                if (currentLangSpanLogin) currentLangSpanLogin.textContent = langName[lang];
+
+                localStorage.setItem('preferredLanguage', lang);
+                document.documentElement.lang = lang;
+            };
+            const setupSwitcher = (button, options) => {
+                if (!button || !options) return;
+                button.addEventListener('click', (e) => { e.stopPropagation(); options.classList.toggle('hidden'); });
+                options.querySelectorAll('a').forEach(link => {
+                    link.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const lang = link.getAttribute('data-lang');
+                        setLanguage(lang);
+                        options.classList.add('hidden');
+                    });
+                });
+            };
+            setupSwitcher(languageSwitcherButton, languageOptions);
+            setupSwitcher(languageSwitcherButtonLogin, languageOptionsLogin);
+            document.addEventListener('click', () => {
+                if (languageOptions && !languageOptions.classList.contains('hidden')) languageOptions.classList.add('hidden');
+                if (languageOptionsLogin && !languageOptionsLogin.classList.contains('hidden')) languageOptionsLogin.classList.add('hidden');
+            });
+            
+            // --- "Remember Me" Functionality ---
+            if (localStorage.getItem('rememberedPhone')) {
+                phoneInput.value = localStorage.getItem('rememberedPhone');
+                rememberMeCheckbox.checked = true;
+                 setTimeout(() => { phoneInput.dispatchEvent(new Event('input')); passwordInput.focus(); }, 100);
+            }
+            
+            togglePassword.addEventListener('click', () => {
+                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordInput.setAttribute('type', type);
+                eyeOpen.classList.toggle('hidden');
+                eyeClosed.classList.toggle('hidden');
+            });
+            
+            const validateField = (field, errorElement, errorMessage) => {
+                if (field.value.trim() === '') {
+                    field.classList.add('border-red-500'); 
+                    if(errorElement) { errorElement.classList.remove('hidden'); errorElement.textContent = errorMessage; }
+                    return false;
+                } else {
+                    field.classList.remove('border-red-500'); 
+                    if(errorElement) { errorElement.classList.add('hidden');}
+                    return true;
+                }
+            };
+
+            showSignupLink.addEventListener('click', (e) => { e.preventDefault(); loginFormContainer.classList.add('hidden'); signupFormContainer.classList.remove('hidden'); });
+            showLoginLink.addEventListener('click', (e) => { e.preventDefault(); signupFormContainer.classList.add('hidden'); loginFormContainer.classList.remove('hidden'); });
+            
+            loginForm.addEventListener('submit', (e) => {
+                e.preventDefault(); 
+                const isPhoneValid = validateField(phoneInput, phoneError, 'Phone number is required.');
+                const isPasswordValid = validateField(passwordInput, passwordError, 'Password is required.');
+
+                if (isPhoneValid && isPasswordValid) {
+                    loginButtonText.classList.add('hidden'); loginSpinner.classList.remove('hidden'); loginButton.disabled = true;
+                    if (rememberMeCheckbox.checked) {
+                        localStorage.setItem('rememberedPhone', phoneInput.value);
+                    } else {
+                        localStorage.removeItem('rememberedPhone');
+                    }
+                    setTimeout(() => {
+                        loginSection.style.display = 'none';
+                        dashboardSection.style.display = 'block';
+                        const storedName = localStorage.getItem('userName') || 'Farmer';
+                        if(userNameDisplay) userNameDisplay.textContent = storedName;
+                        if(userPhoneDisplay) userPhoneDisplay.textContent = phoneInput.value;
+                        loginButtonText.classList.remove('hidden'); loginSpinner.classList.add('hidden'); loginButton.disabled = false;
+                        showPage('home'); 
+                        fetchPersonalizedAdvice();
+                    }, 1500); 
+                }
+            });
+
+            signupForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                let isValid = true;
+                isValid = validateField(document.getElementById('signup-name'), null, '') && isValid;
+                isValid = validateField(document.getElementById('signup-phone'), null, '') && isValid;
+                isValid = validateField(document.getElementById('signup-district'), null, '') && isValid;
+                isValid = validateField(document.getElementById('signup-crop'), null, '') && isValid;
+                isValid = validateField(document.getElementById('signup-password'), null, '') && isValid;
+                
+                const signupPassword = document.getElementById('signup-password').value;
+                const confirmPassword = document.getElementById('confirm-password').value;
+                if (signupPassword !== confirmPassword) {
+                     document.getElementById('confirm-password').classList.add('border-red-500');
+                     isValid = false;
+                } else {
+                     document.getElementById('confirm-password').classList.remove('border-red-500');
+                }
+
+                if (isValid) {
+                    signupButtonText.classList.add('hidden'); signupSpinner.classList.remove('hidden'); signupButton.disabled = true;
+                    setTimeout(() => {
+                        localStorage.setItem('userName', document.getElementById('signup-name').value);
+                        localStorage.setItem('userDistrict', document.getElementById('signup-district').value);
+                        localStorage.setItem('userCrop', document.getElementById('signup-crop').value);
+                        alert('Account created successfully! Please log in.');
+                        signupButtonText.classList.remove('hidden'); signupSpinner.classList.add('hidden'); signupButton.disabled = false;
+                        signupFormContainer.classList.add('hidden');
+                        loginFormContainer.classList.remove('hidden');
+                        phoneInput.value = document.getElementById('signup-phone').value;
+                        passwordInput.value = '';
+                        passwordInput.focus();
+                    }, 1500);
+                }
+            });
+            
+            const openModal = () => { /* ... */ };
+            const closeModal = () => { /* ... */ };
+            forgotPasswordLink.addEventListener('click', (e) => { e.preventDefault(); openModal(); });
+            closeModalButton.addEventListener('click', closeModal);
+            overlay.addEventListener('click', closeModal);
+
+            if (menuButton) menuButton.addEventListener('click', () => { if (sidebar) sidebar.classList.toggle('-translate-x-full'); });
+            if(logoutButton) logoutButton.addEventListener('click', () => {
+                dashboardSection.style.display = 'none';
+                loginSection.style.display = 'block';
+                passwordInput.value = '';
+                passwordInput.dispatchEvent(new Event('input'));
+            });
+            
+            const pageTitle = document.getElementById('page-title');
+            const navLinks = document.querySelectorAll('.nav-link');
+            const pageContents = document.querySelectorAll('.page-content');
+            
+            const pageDetails = {
+                home: { title: 'Dashboard' },
+                market: { title: 'Kerala Market Prices' },
+                doctor: { title: 'AI Crop Doctor' },
+                schemes: { title: 'Government Schemes' },
+                crops: { title: 'Major Crops of Kerala' },
+                soil: { title: 'Soils of Kerala' },
+                irrigation: { title: 'Irrigation Management' }
+            };
+
+            const showPage = (pageId) => {
+                pageContents.forEach(page => page.classList.add('hidden'));
+                const activePage = document.getElementById(`page-${pageId}`);
+                if (activePage) activePage.classList.remove('hidden');
+                if (pageDetails[pageId]) pageTitle.textContent = pageDetails[pageId].title;
+
+                navLinks.forEach(link => {
+                    link.classList.remove('sidebar-link-active');
+                    if(link.id === `nav-${pageId}`) link.classList.add('sidebar-link-active');
+                });
+                
+                if (window.innerWidth < 768) sidebar.classList.add('-translate-x-full');
+            };
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const pageId = link.id.split('-')[1];
+                    showPage(pageId);
+                });
+            });
+
+            // --- GEMINI API HELPER ---
+            const callGeminiAPI = async (payload, useSearch = false) => {
+                const apiKey = ""; // Provided by Canvas
+                const model = 'gemini-2.5-flash-preview-05-20';
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+                
+                const body = { ...payload };
+                if (useSearch) {
+                    body.tools = [{ "google_search": {} }];
+                }
+
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body)
+                    });
+                    if (!response.ok) {
+                         const errorBody = await response.text();
+                         console.error("API Error Response:", errorBody);
+                        throw new Error(`API call failed with status: ${response.status}`);
+                    }
+                    const result = await response.json();
+                    if (!result.candidates || result.candidates.length === 0 || !result.candidates[0].content || !result.candidates[0].content.parts || !result.candidates[0].content.parts[0].text) {
+                        console.error("Invalid API response structure:", result);
+                        throw new Error("Invalid response structure from AI.");
+                    }
+                    return result.candidates[0].content.parts[0].text;
+                } catch (error) {
+                    console.error("Error calling Gemini API:", error);
+                    // Re-throw the error to be caught by the calling function
+                    throw error;
+                }
+            };
+
+            // --- PERSONALIZED AI ADVISOR ---
+            const fetchPersonalizedAdvice = async () => {
+                const district = localStorage.getItem('userDistrict') || 'your district';
+                const crop = localStorage.getItem('userCrop') || 'your crop';
+                const advisorLocation = document.getElementById('advisor-location');
+                const advisorContent = document.getElementById('advisor-content');
+                
+                if (advisorLocation) {
+                    advisorLocation.textContent = `For your ${crop} farm in ${district}`;
+                }
+
+                if (!advisorContent) return;
+
+                try {
+                    const prompt = `You are an expert Kerala agricultural advisor. A farmer in ${district} grows ${crop}. Today's forecast is high humidity with a chance of rain. Market price for ${crop} is stable. Give them 3 short, actionable bullet points for their day in a friendly tone. Use markdown for bullet points.`;
+                    const payload = { contents: [{ parts: [{ text: prompt }] }] };
+                    const adviceText = await callGeminiAPI(payload);
+                    
+                    const bulletPoints = adviceText.split('\n').filter(line => line.trim().startsWith('*'));
+                    if (bulletPoints.length > 0) {
+                        advisorContent.innerHTML = bulletPoints.map(point => {
+                            const text = point.replace(/^\* /, '').trim();
+                            return `<p class="flex items-start"><i data-lucide="check-circle-2" class="w-5 h-5 mr-2 text-green-600 flex-shrink-0 mt-1"></i><span>${text}</span></p>`;
+                        }).join('');
+                    } else {
+                        advisorContent.innerHTML = `<p>${adviceText.replace(/(\r\n|\n|\r)/gm, '<br>')}</p>`;
+                    }
+                } catch (error) {
+                    console.error("Failed to fetch personalized advice, displaying static tip.", error);
+                    const randomIndex = Math.floor(Math.random() * staticTips.length);
+                    advisorContent.innerHTML = `<p class="flex items-start"><i data-lucide="info" class="w-5 h-5 mr-2 text-blue-600 flex-shrink-0 mt-1"></i><span>${staticTips[randomIndex]}</span></p>`;
+                } finally {
+                     lucide.createIcons();
+                }
+            };
+
+            // --- AI CROP DOCTOR ---
+            const diagnoseBtn = document.getElementById('diagnose-btn');
+            const imageUpload = document.getElementById('crop-image-upload');
+            const imagePreview = document.getElementById('image-preview');
+            const diagnosisResult = document.getElementById('diagnosis-result');
+            let base64ImageData = "";
+
+            imageUpload.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        imagePreview.src = event.target.result;
+                        imagePreview.classList.remove('hidden');
+                        base64ImageData = event.target.result.split(',')[1];
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+           diagnoseBtn.addEventListener('click', async () => {
+                const imageFile = imageUpload.files[0];
+                if (!imageFile) {
+                    alert("Please upload an image first.");
+                    return;
+                }
+
+                diagnosisResult.classList.remove('hidden');
+                diagnosisResult.innerHTML = '<p>Analyzing... Please wait.</p>';
+
+                // Create a FormData object to send the file and text
+                const formData = new FormData();
+                formData.append('image_file', imageFile);
+                formData.append('text_query', document.getElementById('crop-description').value);
+                // Get the currently selected language
+                const lang = localStorage.getItem('preferredLanguage') || 'en';
+                const langCodeMap = { 'en': 'en-US', 'hi': 'hi-IN', 'ml': 'ml-IN' };
+                formData.append('language', langCodeMap[lang]);
+
+                try {
+                    // Send the data to your Flask backend endpoint
+                    const response = await fetch('/process_query', {
+                        method: 'POST',
+                        body: formData // No need for Content-Type header, browser sets it for FormData
+                    });
+
+                    if (!response.ok) {
+                        // Handle server-side errors
+                        const errorData = await response.json();
+                        throw new Error(errorData.error || 'Server error');
+                    }
+
+                    const result = await response.json();
+                    
+                    // Display the response from your backend
+                    // Note: The backend now handles the markdown, so we can simplify this
+                    diagnosisResult.innerHTML = result.response.replace(/\*\*(.*?)\*\*/g, '<h3>$1</h3>').replace(/\* (.*?)(?:\n|$)/g, '<li>$1</li>');
+
+                } catch (error) {
+                    console.error("Error during diagnosis:", error);
+                    diagnosisResult.innerHTML = `<p class="text-red-500">Sorry, an error occurred during diagnosis: ${error.message}. Please try again.</p>`;
+                }
+            });
+            });
+            
+             // --- GOVERNMENT SCHEME FINDER ---
+            const findSchemesBtn = document.getElementById('find-schemes-btn');
+            const schemeQueryInput = document.getElementById('scheme-query');
+            const schemesResult = document.getElementById('schemes-result');
+
+            findSchemesBtn.addEventListener('click', async () => {
+                const query = schemeQueryInput.value;
+                if (!query) { alert("Please enter a search query."); return; }
+                
+                schemesResult.classList.remove('hidden');
+                schemesResult.innerHTML = '<p>Searching for schemes...</p>';
+                
+                try {
+                    const prompt = `You are a helpful assistant for farmers in Kerala. A user is asking about government schemes. Their query is: "${query}". Use Google Search to find relevant, up-to-date agricultural schemes from Indian or Kerala government sources. Provide a summarized list with links to the official sources.`;
+                    const payload = { contents: [{ parts: [{ text: prompt }] }]};
+                    const schemeText = await callGeminiAPI(payload, true);
+                    schemesResult.innerHTML = schemeText.replace(/\*\*(.*?)\*\*/g, '<h3>$1</h3>').replace(/\* (.*?)(?:\n|$)/g, '<li>$1</li>').replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" class="text-green-600 hover:underline">$1</a>');
+                } catch (error) {
+                     schemesResult.innerHTML = `<p class="text-red-500">Sorry, an error occurred while searching for schemes. Please try again.</p>`;
+                }
+            });
+
+
+            // --- MARKET PRICE PAGE ---
+            const marketPageData = {
+                "Thiruvananthapuram": { "Coconut": [33, 32, 33, 34, 33, 32, 33], "Banana (Nendran)": [50, 51, 50, 49, 50, 51, 50], "Tapioca": [25, 25, 26, 25, 24, 25, 25] },
+                "Kollam": { "Cashew": [110, 112, 110, 111, 110, 113, 112], "Black Pepper": [505, 506, 505, 507, 506, 505, 506] },
+                "Pathanamthitta": { "Rubber": [176, 175, 176, 177, 176, 175, 176], "Pineapple": [40, 41, 40, 42, 41, 40, 41] },
+                "Alappuzha": { "Rice": [38, 38, 39, 38, 37, 38, 38], "Coconut": [32, 31, 32, 33, 32, 31, 32] },
+                "Kottayam": { "Rubber": [178, 177, 178, 179, 178, 177, 178], "Black Pepper": [512, 510, 511, 512, 513, 512, 512], "Nutmeg": [700, 705, 700, 695, 700, 710, 700] },
+                "Idukki": { "Cardamom": [1500, 1510, 1505, 1520, 1515, 1510, 1520], "Tea": [130, 131, 130, 129, 130, 132, 131], "Coffee": [220, 222, 221, 220, 223, 222, 223] },
+                "Ernakulam": { "Pineapple": [45, 46, 45, 44, 45, 46, 45], "Nutmeg": [710, 712, 710, 715, 712, 710, 713], "Ginger": [120, 122, 120, 121, 123, 122, 121] },
+                "Thrissur": { "Banana (Nendran)": [52, 53, 52, 51, 52, 53, 52], "Rice": [40, 41, 40, 39, 40, 41, 40], "Coconut": [34, 33, 34, 35, 34, 33, 34] },
+                "Palakkad": { "Rice": [36, 37, 36, 35, 36, 37, 36], "Groundnut": [100, 102, 100, 101, 100, 103, 102] },
+                "Malappuram": { "Tapioca": [28, 29, 28, 27, 28, 29, 28], "Areca Nut": [350, 352, 350, 351, 353, 352, 351] },
+                "Kozhikode": { "Coconut": [35, 34, 35, 36, 35, 34, 35], "Ginger": [125, 126, 125, 124, 125, 127, 126] },
+                "Wayanad": { "Coffee": [230, 232, 231, 230, 233, 232, 233], "Black Pepper": [515, 516, 515, 514, 515, 517, 516], "Ginger": [130, 131, 130, 129, 130, 132, 131] },
+                "Kannur": { "Cashew": [115, 116, 115, 114, 115, 117, 116], "Black Pepper": [510, 511, 510, 509, 510, 512, 511] },
+                "Kasaragod": { "Areca Nut": [360, 362, 360, 361, 363, 362, 361], "Rubber": [175, 174, 175, 176, 175, 174, 175] }
+            };
+
+            const districtsList = document.getElementById('districts-list');
+            const commoditiesGrid = document.getElementById('commodities-grid');
+            const marketPageTitle = document.getElementById('market-page-title');
+            let activeDistrictButton = null;
+            let charts = {};
+
+            const renderCommodities = (district) => {
+                marketPageTitle.textContent = `Prices in ${district}`;
+                commoditiesGrid.innerHTML = '';
+                Object.values(charts).forEach(chart => chart.destroy());
+                charts = {};
+
+                const commodities = marketPageData[district];
+                if (!commodities) {
+                    commoditiesGrid.innerHTML = '<p class="text-white">No data available for this district.</p>';
+                    return;
+                }
+
+                Object.entries(commodities).forEach(([name, priceData]) => {
+                    const currentPrice = priceData[priceData.length - 1];
+                    const cardId = `chart-${district}-${name.replace(/\s/g, '')}`;
+                    const unit = (name === 'Coconut') ? '/pc' : '/kg';
+
+                    const card = `
+                        <div class="bg-white/80 backdrop-blur-md p-4 rounded-2xl shadow-lg">
+                            <h4 class="font-bold text-lg text-gray-900">${name}</h4>
+                            <p class="text-2xl font-bold text-gray-800">₹ ${currentPrice}${unit}</p>
+                            <canvas id="${cardId}" class="mt-2"></canvas>
+                            <button class="predict-btn mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-2 px-4 rounded-lg flex items-center justify-center transition shadow" data-district="${district}" data-commodity="${name}">
+                                <i data-lucide="trending-up" class="mr-2 h-4 w-4"></i> Predict Trend
+                            </button>
+                            <div class="prediction-container mt-2 p-2 bg-blue-50/80 rounded-lg hidden text-sm"></div>
+                        </div>
+                    `;
+                    commoditiesGrid.innerHTML += card;
+                });
+                
+                Object.entries(commodities).forEach(([name, priceData]) => {
+                     const cardId = `chart-${district}-${name.replace(/\s/g, '')}`;
+                     const ctx = document.getElementById(cardId).getContext('2d');
+                     charts[cardId] = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'Today'],
+                            datasets: [{
+                                label: '7-Day Price Trend',
+                                data: priceData,
+                                borderColor: '#16a34a',
+                                tension: 0.2,
+                                pointBackgroundColor: '#16a34a',
+                                pointRadius: 2,
+                            }]
+                        },
+                        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: false } } }
+                     });
+                });
+                 lucide.createIcons();
+            };
+            
+            commoditiesGrid.addEventListener('click', async (e) => {
+                if (e.target && e.target.closest('.predict-btn')) {
+                    const button = e.target.closest('.predict-btn');
+                    const district = button.dataset.district;
+                    const commodity = button.dataset.commodity;
+                    const priceData = marketPageData[district]?.[commodity];
+                    const container = button.nextElementSibling;
+
+                    if (!priceData) return;
+
+                    container.classList.remove('hidden');
+                    container.innerHTML = '<p>🔮 Analyzing trend...</p>';
+                    
+                    try {
+                        const prompt = `You are a market analyst for farmers. Based on the following price data for ${commodity} in ${district} over the last 7 days: [${priceData.join(', ')}]. Provide a very short, one-paragraph prediction about the likely price trend (upward, downward, or stable) for the next few days. Start with a clear conclusion. Add a disclaimer that this is an estimation.`;
+                        const payload = { contents: [{ parts: [{ text: prompt }] }] };
+                        const predictionText = await callGeminiAPI(payload);
+                        container.innerHTML = predictionText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                    } catch (error) {
+                        container.innerHTML = `<p class="text-red-500">Sorry, an error occurred during prediction.</p>`;
+                    }
+                }
+            });
+
+            Object.keys(marketPageData).forEach(district => {
+                const button = document.createElement('button');
+                button.className = 'w-full text-left px-3 py-2 rounded-md text-gray-800 hover:bg-green-200 transition';
+                button.textContent = district;
+                button.dataset.district = district;
+                button.addEventListener('click', () => {
+                    if (activeDistrictButton) {
+                        activeDistrictButton.classList.remove('bg-green-500', 'text-white', 'font-bold');
+                        activeDistrictButton.classList.add('text-gray-800');
+                    }
+                    renderCommodities(district);
+                    button.classList.add('bg-green-500', 'text-white', 'font-bold');
+                    button.classList.remove('text-gray-800');
+                    activeDistrictButton = button;
+                });
+                districtsList.appendChild(button);
+            });
+
+            const preferredLanguage = localStorage.getItem('preferredLanguage') || 'en';
+            setLanguage(preferredLanguage);
+        });
+    </script>
+</body>
+</html>
+

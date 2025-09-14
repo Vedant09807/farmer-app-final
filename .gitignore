@@ -1,0 +1,11 @@
+# Ignore the file containing the secret API key
+env (1)
+*.env
+
+# Ignore Python's automatically generated cache folder
+__pycache__/
+
+# Ignore common virtual environment folders
+venv/
+.venv/
+env/
